@@ -6,42 +6,21 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: 找到 iPhoneOS SDK
-        run: |
-          xcodebuild -version
-          ls /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/
-
-      - name: 编译 arm64 dylib
-        run: |
+      - run: |
+          echo "runner: $(uname -a)"
+          xcodebuild -version || true
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
           echo "SDK=$SDK"
-          xcrun --sdk iphoneos clang \
-            -arch arm64 \
-            -mios-version-min=15.0 \
-            -isysroot "$SDK" \
-            -dynamiclib \
-            -fobjc-arc \
-            -framework Foundation \
-            -framework AVFoundation \
-            -framework CoreImage \
-            -framework UIKit \
-            -framework CoreMedia \
-            -framework CoreVideo \
-            -o vcam.dylib \
-            vcam.m
+          xcrun --sdk iphoneos clang -arch arm64 -mios-version-min=15.0 \
+            -isysroot "$SDK" -dynamiclib -fobjc-arc \
+            -framework Foundation -framework AVFoundation -framework CoreImage \
+            -framework UIKit -framework CoreMedia -framework CoreVideo \
+            -o vcam.dylib vcam.m
           ls -lh vcam.dylib
           file vcam.dylib
-
-      - name: 自签（ldid）
-        run: |
-          brew install ldid || true
-          ldid -S vcam.dylib || echo "ldid 缺失，签名交给全能签处理"
-          otool -L vcam.dylib | head -20
-
       - uses: actions/upload-artifact@v4
         with:
           name: vcam-dylib
